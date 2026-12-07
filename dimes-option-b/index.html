@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dime Auto Service B</title>
+<meta name="description" content="Dime Auto Service. Air-cooled Porsche performance and general repair in Waimea (Kamuela), Hawaiʻi Island. Performance. Repair. Fun.">
+<meta property="og:title" content="Dime Auto Service, Waimea">
+<meta property="og:description" content="Performance. Repair. Fun.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://dimeautoservice.com/">
+<meta property="og:image" content="https://dimeautoservice.com/gauges.jpg">
+<meta name="robots" content="noindex,nofollow">
+<style id="gate-hide">body>*:not(#gate){display:none!important}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"AutoRepair","name":"Dime Auto Service","slogan":"Performance. Repair. Fun.","url":"https://dimeautoservice.com/","email":"dimeracecars@gmail.com","image":"https://dimeautoservice.com/gauges.jpg","address":{"@type":"PostalAddress","addressLocality":"Waimea (Kamuela)","addressRegion":"HI","postalCode":"96743","addressCountry":"US"},"areaServed":"Hawaiʻi Island","sameAs":["https://www.instagram.com/n8thaniel/"]}
+</script>
+<style>
+/* B · Night run: the whole page in Yoshida-930 maroon after midnight, wide grotesk, katakana.
+   PICTURE Nate's own wheel and gauges, full bleed. LAYOUT wordmark across the top, pitch in its corner,
+   photo band, three tagline columns, work order beside contact; phone stacks. */
+
+*{box-sizing:border-box;min-width:0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+html{scroll-padding-top:24px}
+body{margin:0;background-color:var(--bg);color:var(--ink);font:16px/1.6 var(--body);overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.band{padding-block:clamp(36px,5vw,80px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h2{font-size:clamp(28px,4vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0 0 .5em;text-wrap:balance}
+p{margin:0 0 1em}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 24px;padding-block:14px;border-bottom:1px solid var(--line)}
+.top .mark{font-weight:700;font-size:20px;text-decoration:none}
+.top nav{display:flex;flex-wrap:wrap;gap:4px 22px}
+.top nav a{text-decoration:none;padding:10px 0}
+.top nav a:hover{text-decoration:underline}
+.hero{padding-top:clamp(28px,5vw,72px);padding-bottom:clamp(24px,3vw,40px)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px clamp(24px,4vw,64px);align-items:end}
+.word{margin:0}
+.sub{display:block;font:400 clamp(18px,2.4vw,28px)/1.2 var(--body);letter-spacing:0;text-transform:none;font-style:normal;margin-top:clamp(14px,2vw,26px);color:var(--soft)}
+.tag{font-weight:700;font-size:clamp(20px,2vw,24px);line-height:1.25;margin:0 0 .6em}
+.pitch p:not(.tag){max-width:30ch}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:12px 20px;background:var(--acc);color:var(--accink);font-weight:700;font-size:16px;line-height:1;font-family:inherit;text-decoration:none;border:0;border-radius:2px;cursor:pointer;transition:transform .12s ease,filter .12s ease}
+.btn:hover{filter:brightness(1.12)}
+.btn:active{transform:translateY(1px)}
+.photo{margin:0;position:relative;background:#111;overflow:hidden}
+.photo img{display:block;width:100%;height:clamp(300px,52vw,640px);object-fit:cover;object-position:50% 72%}
+.photo figcaption{position:absolute;left:max(5vw,16px);bottom:14px;background:#f4f4f1;color:#161414;font-size:14px;padding:4px 10px;border-radius:2px}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:2px solid var(--ink)}
+.col{padding:22px clamp(16px,2.4vw,32px) 8px 0}
+.col+.col{padding-left:clamp(16px,2.4vw,32px);border-left:1px solid var(--line)}
+.col h3{font-size:clamp(24px,2.6vw,32px);line-height:1.05;margin:0 0 .4em}
+.col p{color:var(--soft)}
+.col ul{list-style:none;margin:0;padding:0}
+.col li{padding:9px 0;border-top:1px dashed var(--line)}
+.col li::before{content:"— ";color:var(--acc)}
+.howband{background:var(--bbg);color:var(--bink)}
+.howband .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:28px clamp(24px,5vw,80px);align-items:start}
+.howband .lede{color:var(--bsoft);max-width:34ch}
+.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 18px;padding:16px 0;border-top:1px solid var(--bline)}
+.steps li:last-child{border-bottom:1px solid var(--bline)}
+.steps b{grid-column:2;font-size:18px}
+.steps span{grid-column:2;color:var(--bsoft)}
+.steps li::before{counter-increment:s;content:counter(s);grid-row:1/3;font-weight:700;font-size:32px;line-height:1;color:var(--bacc);width:1ch}
+.contact .wrap{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:32px clamp(24px,5vw,72px);align-items:start}
+.ticket{background:var(--panel);border:1px solid var(--line);border-radius:2px}
+.thead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 18px;align-items:baseline;padding:24px clamp(18px,3vw,32px) 14px;border-bottom:2px solid var(--ink)}
+.thead h2{margin:0}
+.thead .no{color:var(--soft);font-size:14px;white-space:nowrap}
+form{padding:20px clamp(18px,3vw,32px) 26px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 20px}
+.f{display:grid;gap:6px}
+.f.full{grid-column:1/-1}
+label{font-weight:700;font-size:15px}
+label small{font-weight:400;color:var(--soft);font-size:14px}
+input,textarea{font:16px/1.4 var(--body);color:var(--ink);background:var(--field);border:1px solid var(--line);border-bottom:2px solid var(--ink);border-radius:2px;padding:11px 12px;min-height:48px;width:100%}
+textarea{min-height:130px;resize:vertical}
+input:focus,textarea:focus{outline:none;border-bottom-color:var(--acc);box-shadow:0 2px 0 var(--acc)}
+input[aria-invalid=true],textarea[aria-invalid=true]{border-bottom-color:#e0483b}
+.err{color:#e0483b;font-size:14px}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.send{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+.status{font-size:15px;color:var(--soft)}
+.stamp{display:none;grid-column:1/-1;justify-self:start;border:3px solid var(--acc);color:var(--acc);font-weight:700;font-size:22px;padding:6px 14px;transform:rotate(-4deg);animation:stamp .25s ease-out}
+.stamp.on{display:block}
+@keyframes stamp{from{transform:rotate(-4deg) scale(1.6);opacity:0}to{transform:rotate(-4deg) scale(1);opacity:1}}
+.side h3{font-size:15px;margin:0 0 2px;color:var(--soft);font-weight:400;font-family:var(--body);text-transform:none;font-style:normal}
+.side .item{padding:16px 0;border-top:1px solid var(--line)}
+.side .item:first-of-type{border-top:2px solid var(--ink)}
+.side .big{font-size:clamp(17px,1.8vw,21px);font-weight:700;overflow-wrap:anywhere;margin:0}
+.foot{border-top:2px solid var(--ink);padding-block:28px}
+.foot .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 24px;align-items:baseline}
+.foot .mark{font-weight:700;font-size:28px}
+.foot p{margin:0;color:var(--soft);font-size:14px}
+@media(max-width:860px){.contact .wrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.hero .wrap,.howband .wrap,.cols{grid-template-columns:minmax(0,1fr)}.col,.col+.col{padding:20px 0 8px;border-left:0}.col+.col{border-top:1px solid var(--line)}}
+@media(max-width:560px){form{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+
+:root{color-scheme:dark;--bg:#24090f;--ink:#f1e9e1;--soft:#c9b3ad;--line:#4d2028;--panel:#2e0d14;--acc:#e9dcd2;--accink:#24090f;--field:#1c070c;--bbg:#120407;--bink:#f1e9e1;--bsoft:#b89d97;--bline:#3a141b;--bacc:#e9dcd2;--disp:"Archivo",system-ui,sans-serif;--body:"IBM Plex Mono",ui-monospace,monospace}
+.word{font-family:var(--disp);font-weight:900;font-stretch:125%;font-variation-settings:"wdth" 125;letter-spacing:-.03em;font-size:clamp(84px,17vw,230px);line-height:.82}
+h2,h3,.btn,.top .mark,.foot .mark{font-family:var(--disp);font-weight:800;font-variation-settings:"wdth" 118;letter-spacing:-.01em}
+.word-row{display:flex;align-items:flex-start;gap:clamp(10px,2vw,24px)}
+.kana{writing-mode:vertical-rl;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP",sans-serif;font-weight:700;font-size:clamp(18px,2.4vw,30px);letter-spacing:.2em;color:var(--soft);padding-top:.3em}
+.photo img{filter:grayscale(.8) contrast(1.15) brightness(.82)}
+.photo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(36,9,15,.0) 40%,rgba(36,9,15,.75));pointer-events:none}
+.photo figcaption{z-index:1;background:transparent;color:#f1e9e1;border:1px solid #f1e9e1}
+
+</style>
+</head>
+<body>
+<div id="gate" style="min-height:100vh;display:grid;place-items:center;padding:24px">
+  <form id="gate-form" style="display:grid;gap:12px;width:min(320px,100%);padding:0">
+    <label for="gate-pw" style="font-size:18px">Password</label>
+    <input id="gate-pw" type="password" autocomplete="current-password" autofocus>
+    <button class="btn" type="submit">Enter</button>
+    <span id="gate-msg" class="err" role="status"></span>
+  </form>
+</div>
+<script>
+{
+  const H = '9e9ccb9d1dc32b8e31efd7a324594d34e243ab30afa85d8dd49bf60ab56454dd';
+  const open = () => { document.getElementById('gate').remove(); document.getElementById('gate-hide').remove(); };
+  try { if (sessionStorage.getItem('dimes-ok') === H) open(); } catch (e) {}
+  const f = document.getElementById('gate-form');
+  if (f) f.addEventListener('submit', async e => {
+    e.preventDefault();
+    const v = document.getElementById('gate-pw').value.trim().toLowerCase();
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v));
+    const hex = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+    if (hex === H) { try { sessionStorage.setItem('dimes-ok', H); } catch (e) {} open(); }
+    else document.getElementById('gate-msg').textContent = 'Wrong password.';
+  });
+}
+</script>
+<header class="band top">
+  <a class="mark" href="#">DIME</a>
+  <nav aria-label="Main"><a href="#work">Services</a><a href="#contact">Contact</a></nav>
+</header>
+
+<section class="band hero" aria-label="Dime Auto Service">
+  <div class="wrap">
+    <div class="word-row"><h1 class="word">DIME<span class="sub">auto service · Waimea, Hawaiʻi</span></h1><span class="kana" aria-hidden="true">ダイム</span></div>
+    <div class="pitch">
+      <p class="tag">Performance. Repair. Fun.</p>
+      <p>Air-cooled Porsches and everyday repair. Built to be driven.</p>
+      <a class="btn" href="#contact">Start a work order <span aria-hidden="true">→</span></a>
+    </div>
+  </div>
+</section>
+
+<figure class="photo">
+  <img src="gauges.jpg" width="1080" height="860" alt="Steering wheel and air-cooled 911 gauges on a sunny Waimea morning">
+  <figcaption>Shop car, daily driven</figcaption>
+</figure>
+
+<section class="band" id="work">
+  <div class="wrap">
+    <div class="cols">
+      <div class="col"><h3>Performance.</h3><p>Air-cooled 911, 912, 930.</p>
+        <ul><li>Tune-ups and valve adjustments</li><li>Leaks and top-end work</li><li>Suspension and brakes</li></ul></div>
+      <div class="col"><h3>Repair.</h3><p>Daily drivers and trucks.</p>
+        <ul><li>Diagnostics</li><li>Brakes and cooling</li><li>Maintenance</li><li>Pre-purchase inspections</li></ul></div>
+      <div class="col"><h3>Fun.</h3><p>Why any of this matters.</p>
+        <ul><li>Track and back-road prep</li><li>Projects others gave up on</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="band howband" id="how">
+  <div class="wrap">
+    <div><h2>How a job goes</h2><p class="lede">You deal with the person turning the wrenches.</p></div>
+    <ol class="steps">
+      <li><b>Send a work order</b><span>The car and what it's doing.</span></li>
+      <li><b>I reply by email</b><span>Questions, then a plan.</span></li>
+      <li><b>We book it</b><span>By appointment, Waimea.</span></li>
+    </ol>
+  </div>
+</section>
+
+<section class="band contact" id="contact">
+  <div class="wrap">
+    <div class="ticket">
+      <div class="thead"><h2>Work order</h2><span class="no" id="wo">No. —</span></div>
+      <form id="form" novalidate>
+        <div class="f"><label for="name">Name</label><input id="name" name="name" autocomplete="name" required><span class="err" id="name-err"></span></div>
+        <div class="f"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" inputmode="email" required><span class="err" id="email-err"></span></div>
+        <div class="f"><label for="phone">Phone</label><input id="phone" name="phone" type="tel" autocomplete="tel" inputmode="tel"><span class="err" id="phone-err"></span></div>
+        <div class="f"><label for="car">Car <small>(optional)</small></label><input id="car" name="car" placeholder="1983 911 SC" autocomplete="off"></div>
+        <div class="f full"><label for="message">What's going on?</label><textarea id="message" name="message" required></textarea><span class="err" id="message-err"></span></div>
+        <div class="hp" aria-hidden="true"><label for="company">Company</label><input id="company" name="company" tabindex="-1" autocomplete="off"></div>
+        <!-- Production: Cloudflare Turnstile widget goes here -->
+        <div class="send"><button class="btn" type="submit" id="submit">Send it <span aria-hidden="true">→</span></button><span class="status" id="status" role="status" aria-live="polite"></span></div>
+        <div class="stamp" id="stamp">Received</div>
+      </form>
+    </div>
+    <aside class="side" aria-label="Contact details">
+      <div class="item"><h3>Email</h3><p class="big"><a href="mailto:dimeracecars@gmail.com">dimeracecars@gmail.com</a></p></div>
+      <div class="item"><h3>Instagram</h3><p class="big"><a href="https://www.instagram.com/n8thaniel/">@n8thaniel</a></p></div>
+      <div class="item"><h3>Where</h3><p class="big">Waimea (Kamuela), Hawaiʻi Island</p></div>
+      <div class="item"><h3>Hours</h3><p class="big">By appointment</p></div>
+    </aside>
+  </div>
+</section>
+
+<footer class="band foot">
+  <div class="wrap">
+    <span class="mark">DIME</span>
+    <p>Performance. Repair. Fun. · Waimea, Hawaiʻi · © <span id="yr">2026</span></p>
+  </div>
+</footer>
+
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const now = new Date();
+  $('yr').textContent = now.getFullYear();
+  const pad = n => String(n).padStart(2, '0');
+  $('wo').textContent = 'No. ' + String(now.getFullYear()).slice(2) + pad(now.getMonth() + 1) + '-' + (Math.floor(Math.random() * 900) + 100);
+  const form = $('form'), status = $('status'), btn = $('submit'), stamp = $('stamp');
+  const rules = {
+    name: v => v.trim() ? '' : 'Your name, please.',
+    email: v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) ? '' : 'A valid email so I can reply.',
+    phone: v => !v.trim() || v.replace(/\D/g, '').length >= 7 ? '' : 'That number looks short.',
+    message: v => v.trim().length >= 5 ? '' : 'A few words about the car.'
+  };
+  const check = k => {
+    const el = $(k), msg = rules[k](el.value);
+    $(k + '-err').textContent = msg;
+    el.setAttribute('aria-invalid', msg ? 'true' : 'false');
+    return !msg;
+  };
+  Object.keys(rules).forEach(k => $(k).addEventListener('blur', () => { if ($(k).value) check(k); }));
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const bad = Object.keys(rules).filter(k => !check(k));
+    if (bad.length) { $(bad[0]).focus(); status.textContent = 'Check the highlighted fields.'; return; }
+    if ($('company').value) return;
+    const data = Object.fromEntries(new FormData(form));
+    data.workOrder = $('wo').textContent;
+    btn.disabled = true; status.textContent = 'Sending…';
+    try {
+      const r = await fetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+      if (!r.ok) throw new Error(r.status);
+      form.querySelectorAll('input,textarea').forEach(el => el.value = '');
+      status.textContent = "Got it. I'll reply by email.";
+      stamp.classList.add('on');
+    } catch (err) {
+      status.textContent = "Couldn't send. Email dimeracecars@gmail.com instead.";
+    } finally { btn.disabled = false; }
+  });
+}
+</script>
+</body>
+</html>
