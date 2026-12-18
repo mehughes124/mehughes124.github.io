@@ -118,7 +118,7 @@
   const $ = (id) => panel.querySelector('#' + id);
   const msg = (t) => { $('ed-msg').textContent = t; };
 
-  const fmt = (k, v) => (LIMITS[k].unit === 'px' ? `${v}px` : LIMITS[k].unit ? `${v} ${LIMITS[k].unit}` : `${v}`);
+  const fmt = (k, v) => { const u = LIMITS[k].unit; return u === 'px' || u.startsWith('%') ? `${v}${u}` : u ? `${v} ${u}` : `${v}`; };
   const applyStyle = () => Object.entries(VARS).forEach(([k, [v, u]]) => {
     root.style.setProperty(v, site.style[k] + u);
     $('o-' + k).textContent = fmt(k, site.style[k]);
