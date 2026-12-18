@@ -54,6 +54,8 @@
     "bodyWeight": 400,
     "photoHeight": 60
   },
+  "styleTablet": {},
+  "stylePhone": {},
   "editor": {
     "repo": "OWNER/dime-auto-service",
     "branch": "main",
