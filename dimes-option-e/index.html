@@ -36,6 +36,21 @@ a{color:inherit}
 .nav{display:flex;flex-wrap:wrap;gap:4px 28px}
 .nav a{font:400 15px/1 Helvetica,"Helvetica Neue",Arial,sans-serif;letter-spacing:.6px;text-transform:uppercase;color:var(--soft);text-decoration:none;padding:12px 0}
 .nav a:hover{color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+.menu-btn{display:none;width:44px;height:44px;margin:0;padding:0;border:0;background:none;color:var(--ink);cursor:pointer;place-items:center}
+.menu-btn svg{width:26px;height:26px;stroke:currentColor;stroke-width:1.4;fill:none;transition:transform .2s}
+.menu-btn[aria-expanded=true] .l1{transform:translateY(5px) rotate(45deg);transform-origin:13px 8px}
+.menu-btn[aria-expanded=true] .l2{opacity:0}
+.menu-btn[aria-expanded=true] .l3{transform:translateY(-5px) rotate(-45deg);transform-origin:13px 18px}
+.menu-btn line{transition:transform .2s,opacity .2s}
+@media(max-width:760px){
+.top .bar{justify-content:center;gap:0 14px;padding-block:clamp(28px,8vw,44px)}
+.name{font-size:min(var(--name),6.6vw);white-space:nowrap}
+.menu-btn{display:grid}
+.nav{display:none;flex-basis:100%;flex-direction:column;gap:0;margin-top:22px;border-top:1px solid var(--line);text-align:center}
+.nav.open{display:flex}
+.nav a{padding:18px 0;border-bottom:1px solid var(--line);font-size:15px}
+.nav a:last-child{border-bottom:0;padding-bottom:0}
+}
 .hero img{display:block;width:100%;height:min(calc(100vw * var(--photo)),82svh);object-fit:cover;object-position:50% 70%}
 .lede{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 24px;padding-top:18px}
 .lede h1{font-size:min(var(--h1),6.5vw);line-height:1.2;margin:0}
@@ -106,7 +121,8 @@ input[aria-invalid=true],textarea[aria-invalid=true]{border-bottom-color:#c62828
 <header class="top">
   <div class="wrap bar">
     <a class="name disp" href="#"><span data-edit="name">Dime Auto Service</span></a>
-    <nav class="nav" aria-label="Main"><a href="#work">Services</a><a href="#contact">Contact</a><a href="https://www.instagram.com/n8thaniel/">Instagram</a></nav>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg viewBox="0 0 26 26" aria-hidden="true"><line class="l1" x1="4" y1="8" x2="22" y2="8"/><line class="l2" x1="4" y1="13" x2="22" y2="13"/><line class="l3" x1="4" y1="18" x2="22" y2="18"/></svg></button>
+    <nav class="nav" id="nav" aria-label="Main"><a href="#work">Services</a><a href="#contact">Contact</a><a href="https://www.instagram.com/n8thaniel/">Instagram</a></nav>
   </div>
 </header>
 
@@ -179,6 +195,13 @@ input[aria-invalid=true],textarea[aria-invalid=true]{border-bottom-color:#c62828
   const paint = () => modes.forEach(b => b.setAttribute('aria-pressed', b.dataset.t === cur()));
   modes.forEach(b => b.addEventListener('click', () => { root.dataset.theme = b.dataset.t; try { localStorage.setItem('dime-theme', b.dataset.t); } catch (e) {} paint(); }));
   paint();
+
+  // Phone menu.
+  const mb = document.querySelector('.menu-btn'), nav = $('nav');
+  const setMenu = (open) => { mb.setAttribute('aria-expanded', open); nav.classList.toggle('open', open); };
+  mb.addEventListener('click', () => setMenu(mb.getAttribute('aria-expanded') !== 'true'));
+  nav.addEventListener('click', (e) => { if (e.target.closest('a')) setMenu(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
 
   // Contact form → /api/contact (src/worker.js).
   const form = $('form'), status = $('status'), btn = $('submit');
