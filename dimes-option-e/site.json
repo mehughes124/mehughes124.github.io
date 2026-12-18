@@ -55,7 +55,9 @@
     "photoHeight": 60
   },
   "styleTablet": {},
-  "stylePhone": {},
+  "stylePhone": {
+    "sectionGap": 44
+  },
   "editor": {
     "repo": "OWNER/dime-auto-service",
     "branch": "main",
