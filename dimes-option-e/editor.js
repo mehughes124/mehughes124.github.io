@@ -1,8 +1,9 @@
 // Dime edit mode. Loaded only when the URL has ?edit.
+// The page being edited runs in an iframe (?frame), so Phone / Tablet / Desktop widths trigger the real
+// mobile and tablet layouts. The panel lives in the outer page and edits the iframe's document.
 // Click any outlined text to change it; use the sliders for spacing and sizes; Save commits site.json to GitHub,
 // which triggers a Cloudflare rebuild. Plain text only, and every number stays inside the limits in src/limits.mjs.
 (async () => {
-  const root = document.documentElement;
   const LIMITS = JSON.parse(document.getElementById('dime-limits').textContent);
   const VARS = { contentWidth: ['--maxw', 'px'], sectionGap: ['--gap', 'px'], nameSize: ['--name', 'px'], taglineSize: ['--h1', 'px'], bodySize: ['--body', 'px'], lineHeight: ['--lh', ''], photoHeight: ['--photo', ''], nameWeight: ['--nw', ''], headingWeight: ['--hw', ''], bodyWeight: ['--bw', ''] };
   const TOKEN_KEY = 'dime-gh-token';
@@ -23,9 +24,8 @@
   const set = (path, v) => { const ks = path.split('.'); const last = ks.pop(); ks.reduce((o, k) => o[k], site)[last] = v; };
   const dirty = () => JSON.stringify(site) !== saved;
 
-  // ---------- styles for the editor UI ----------
-  const css = document.createElement('style');
-  css.textContent = `
+  // ---------- styles: PAGE_CSS goes inside the frame, panel CSS in the outer page ----------
+  const PAGE_CSS = `
   [data-edit]{outline:1px dashed color-mix(in srgb,var(--ink) 35%,transparent);outline-offset:3px;cursor:text;border-radius:1px}
   [data-edit]:hover,[data-edit]:focus{outline:1px solid #2f6fed;background:color-mix(in srgb,#2f6fed 7%,transparent)}
   [data-edit]:empty::before{content:'(empty)';color:#c62828}
@@ -34,6 +34,18 @@
   .ed-x,.ed-add{font:500 12px/1 "DM Sans",system-ui,sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--soft);border-radius:999px;cursor:pointer}
   .ed-x{width:22px;height:22px;flex:none;opacity:.6}.ed-x:hover{opacity:1;color:#c62828;border-color:#c62828}
   .ed-add{margin-top:8px;padding:7px 12px}.ed-add:hover{color:var(--ink);border-color:var(--ink)}
+  .ed-preview [data-edit],.ed-preview [data-edit]:hover{outline:none;background:none;cursor:auto}
+  .ed-preview .ed-x,.ed-preview .ed-addrow{display:none}
+  .mode{display:none}`;
+  const css = document.createElement('style');
+  css.textContent = `
+  body.ed-on>*:not(.ed):not(.ed-stage):not(#gate){display:none!important}
+  body.ed-on{overflow:hidden}
+  .ed-stage{position:fixed;inset:0;z-index:10;display:flex;justify-content:center;background:color-mix(in srgb,var(--ink) 8%,var(--bg))}
+  .ed-stage iframe{border:0;height:100%;width:100%;background:var(--bg);transition:width .2s}
+  .ed-stage.framed{padding:16px}
+  .ed-stage.framed iframe{box-shadow:0 0 0 1px var(--line),0 10px 40px rgba(0,0,0,.12);border-radius:6px}
+  @media(min-width:1000px){.ed-stage.framed.roomy{padding-left:352px}}
   .ed{position:fixed;left:16px;bottom:16px;z-index:20;width:min(320px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;background:var(--bg);color:var(--ink);border:1px solid var(--ink);font:14px/1.4 "DM Sans",system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.18)}
   .ed header{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
   .ed header b{font:500 13px/1 Helvetica,"Helvetica Neue",Arial,sans-serif;letter-spacing:.6px;text-transform:uppercase}
@@ -55,14 +67,20 @@
   .ed details summary{cursor:pointer;color:var(--soft);font-size:13px}
   .ed .min{background:none;border:0;color:var(--soft);cursor:pointer;font-size:18px;line-height:1;padding:4px 6px}
   .ed.small .body{display:none}
-  .ed-preview [data-edit],.ed-preview [data-edit]:hover{outline:none;background:none;cursor:auto}
-  .ed-preview .ed-x,.ed-preview .ed-addrow{display:none}
-  .ed .hint{margin:4px 0 0;font-size:13px;color:var(--soft)}
-  .mode{display:none}`;
+  .ed .hint{margin:4px 0 0;font-size:13px;color:var(--soft)}`;
   document.head.append(css);
 
+  // ---------- the stage: the page itself, in an iframe ----------
+  const stage = document.createElement('div'); stage.className = 'ed-stage';
+  const frame = document.createElement('iframe'); frame.title = 'Page being edited';
+  const fu = new URL(location.href); fu.searchParams.delete('edit'); fu.searchParams.set('frame', ''); frame.src = fu.toString();
+  stage.append(frame); document.body.append(stage); document.body.classList.add('ed-on');
+  await new Promise((r) => frame.addEventListener('load', r, { once: true }));
+  const doc = frame.contentDocument, root = doc.documentElement;
+  const st = doc.createElement('style'); st.textContent = PAGE_CSS; doc.head.append(st);
+
   // ---------- inline text editing ----------
-  const pastePlain = (e) => { e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain').replace(/\s+/g, ' ')); };
+  const pastePlain = (e) => { e.preventDefault(); doc.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain').replace(/\s+/g, ' ')); };
   let preview = false;
   const setEditable = (el, on) => {
     if (!on) { el.contentEditable = 'false'; return; }
@@ -82,27 +100,27 @@
       update();
     });
   };
-  document.querySelectorAll('[data-edit]').forEach(wire);
+  doc.querySelectorAll('[data-edit]').forEach(wire);
   // Links shouldn't navigate while editing them.
-  document.addEventListener('click', (e) => { const a = e.target.closest('a'); if (a && a.querySelector('[data-edit]') || e.target.closest('a[data-edit]')) e.preventDefault(); }, true);
+  doc.addEventListener('click', (e) => { const a = e.target.closest('a'); if (a && a.querySelector('[data-edit]') || e.target.closest('a[data-edit]')) e.preventDefault(); }, true);
 
   // Service lists: remove (×) and add items.
   const drawList = (ul) => {
     const path = ul.dataset.list, items = get(path);
     ul.innerHTML = '';
     items.forEach((txt, j) => {
-      const li = document.createElement('li'); li.className = 'ed-li';
-      const span = document.createElement('span'); span.dataset.edit = `${path}.${j}`; span.textContent = txt; wire(span);
-      const x = document.createElement('button'); x.type = 'button'; x.className = 'ed-x'; x.textContent = '×'; x.title = 'Remove';
+      const li = doc.createElement('li'); li.className = 'ed-li';
+      const span = doc.createElement('span'); span.dataset.edit = `${path}.${j}`; span.textContent = txt; wire(span);
+      const x = doc.createElement('button'); x.type = 'button'; x.className = 'ed-x'; x.textContent = '×'; x.title = 'Remove';
       x.onclick = () => { items.splice(j, 1); drawList(ul); update(); };
       li.append(span, x); ul.append(li);
     });
-    const add = document.createElement('button'); add.type = 'button'; add.className = 'ed-add'; add.textContent = '+ Add line';
-    add.onclick = () => { if (items.length >= 8) return; items.push('New line'); drawList(ul); update(); const last = ul.querySelectorAll('[data-edit]'); const el = last[last.length - 1]; el.focus(); document.getSelection().selectAllChildren(el); };
+    const add = doc.createElement('button'); add.type = 'button'; add.className = 'ed-add'; add.textContent = '+ Add line';
+    add.onclick = () => { if (items.length >= 8) return; items.push('New line'); drawList(ul); update(); const last = ul.querySelectorAll('[data-edit]'); const el = last[last.length - 1]; el.focus(); doc.getSelection().selectAllChildren(el); };
     add.disabled = items.length >= 8;
-    const li = document.createElement('li'); li.className = 'ed-addrow'; li.append(add); ul.append(li);
+    const li = doc.createElement('li'); li.className = 'ed-addrow'; li.append(add); ul.append(li);
   };
-  document.querySelectorAll('[data-list]').forEach(drawList);
+  doc.querySelectorAll('[data-list]').forEach(drawList);
 
   // ---------- panel ----------
   const panel = document.createElement('section');
@@ -124,6 +142,8 @@
       <div class="row" role="group" aria-labelledby="lb-view"><div><span id="lb-view">View</span></div>
         <div class="seg" id="ed-view"><button type="button" data-v="edit" aria-pressed="true">Editing</button><button type="button" data-v="preview" aria-pressed="false">Preview</button></div>
         <p class="hint" id="ed-hint">Outlined text can be clicked and changed.</p></div>
+      <div class="row" role="group" aria-labelledby="lb-dev" id="ed-devrow"><div><span id="lb-dev">Screen</span><output id="ed-devw"></output></div>
+        <div class="seg" id="ed-dev"><button type="button" data-v="390">Phone</button><button type="button" data-v="768">Tablet</button><button type="button" data-v="full" aria-pressed="true">Desktop</button></div></div>
       ${rows}
       <details id="ed-tok"><summary>GitHub token</summary>
         <div class="row" style="margin-top:8px"><input type="password" id="ed-token" placeholder="github_pat_…" autocomplete="off">
@@ -143,13 +163,28 @@
   const setView = (v) => {
     preview = v === 'preview';
     root.classList.toggle('ed-preview', preview);
-    document.querySelectorAll('[data-edit]').forEach((el) => setEditable(el, !preview));
-    if (preview && document.activeElement && document.activeElement.isContentEditable === false) document.activeElement.blur();
+    doc.querySelectorAll('[data-edit]').forEach((el) => setEditable(el, !preview));
+    if (preview && doc.activeElement && doc.activeElement.blur) doc.activeElement.blur();
     panel.querySelectorAll('#ed-view button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === v));
     panel.querySelector('#ed-hint').textContent = preview ? 'Showing the page as visitors see it. Sliders still work.' : 'Outlined text can be clicked and changed.';
   };
   panel.querySelector('#ed-view').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setView(b.dataset.v); });
   const $ = (id) => panel.querySelector('#' + id);
+  // Screen: Phone and Tablet squeeze the frame so the real breakpoints apply. Desktop fills the window.
+  let device = 'full';
+  const setDevice = (v) => {
+    device = v;
+    const full = v === 'full';
+    frame.style.width = full ? '100%' : v + 'px';
+    stage.classList.toggle('framed', !full);
+    stage.classList.toggle('roomy', !full && !panel.classList.contains('small'));
+    $('ed-dev').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === v));
+    $('ed-devw').textContent = full ? `${innerWidth}px` : `${v}px`;
+  };
+  $('ed-dev').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setDevice(b.dataset.v); });
+  addEventListener('resize', () => setDevice(device));
+  if (innerWidth < 820) $('ed-devrow').hidden = true;
+  setDevice('full');
   const msg = (t) => { $('ed-msg').textContent = t; };
 
   const applyStyle = () => Object.entries(VARS).forEach(([k, [v, u]]) => {
@@ -182,7 +217,7 @@
   }
   update();
 
-  $('ed-min').onclick = () => { panel.classList.toggle('small'); $('ed-min').textContent = panel.classList.contains('small') ? '+' : '–'; };
+  $('ed-min').onclick = () => { panel.classList.toggle('small'); $('ed-min').textContent = panel.classList.contains('small') ? '+' : '–'; setDevice(device); };
   $('ed-reset').onclick = () => { if (!dirty()) return; location.reload(); };
   $('ed-exit').onclick = () => {
     if (dirty() && !window.confirm('Leave without saving?')) return;
