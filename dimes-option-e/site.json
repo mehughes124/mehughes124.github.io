@@ -49,7 +49,7 @@
     "taglineSize": 24,
     "bodySize": 16,
     "lineHeight": 1.6,
-    "photoHeight": 0.8
+    "photoHeight": 0.6
   },
   "editor": {
     "repo": "OWNER/dime-auto-service",

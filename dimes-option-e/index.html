@@ -21,7 +21,7 @@
 <script type="application/json" id="dime-limits">{"contentWidth":{"label":"Content width","min":720,"max":1240,"step":10,"unit":"px"},"sectionGap":{"label":"Space between sections","min":40,"max":200,"step":4,"unit":"px"},"nameSize":{"label":"Name size","min":20,"max":48,"step":1,"unit":"px"},"taglineSize":{"label":"Tagline size","min":16,"max":40,"step":1,"unit":"px"},"bodySize":{"label":"Text size","min":14,"max":20,"step":0.5,"unit":"px"},"lineHeight":{"label":"Line spacing","min":1.3,"max":1.9,"step":0.05,"unit":""},"photoHeight":{"label":"Photo height","min":0.4,"max":1,"step":0.02,"unit":"× width"}}</script>
 <style>
 /* Spare portfolio look after otisdigital.co: white, one hairline, uppercase Helvetica Neue name, DM Sans body. */
-:root{--maxw:1000px;--gap:120px;--name:33px;--h1:24px;--body:16px;--lh:1.6;--photo:0.8}
+:root{--maxw:1000px;--gap:120px;--name:33px;--h1:24px;--body:16px;--lh:1.6;--photo:0.6}
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0b0b);--ink:light-dark(#000000,#f2f2f2);--soft:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#d9d9d9,#2a2a2a);--field:light-dark(#ffffff,#0b0b0b)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -36,8 +36,7 @@ a{color:inherit}
 .nav{display:flex;flex-wrap:wrap;gap:4px 28px}
 .nav a{font:400 15px/1 Helvetica,"Helvetica Neue",Arial,sans-serif;letter-spacing:.6px;text-transform:uppercase;color:var(--soft);text-decoration:none;padding:12px 0}
 .nav a:hover{color:var(--ink);text-decoration:underline;text-underline-offset:4px}
-.hero{padding-top:min(calc(var(--gap) * .6),72px)}
-.hero img{display:block;width:100%;height:auto;aspect-ratio:1/var(--photo);object-fit:cover;object-position:50% 70%}
+.hero img{display:block;width:100%;height:min(calc(100vw * var(--photo)),82svh);object-fit:cover;object-position:50% 70%}
 .lede{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 24px;padding-top:18px}
 .lede h1{font-size:min(var(--h1),6.5vw);line-height:1.2;margin:0}
 .lede p{margin:0;color:var(--soft)}
@@ -113,8 +112,8 @@ input[aria-invalid=true],textarea[aria-invalid=true]{border-bottom-color:#c62828
 
 <main>
 <section class="hero">
+  <img src="gauges.jpg" width="1080" height="860" alt="Steering wheel and air-cooled 911 gauges on a sunny Waimea morning">
   <div class="wrap">
-    <img src="gauges.jpg" width="1080" height="860" alt="Steering wheel and air-cooled 911 gauges on a sunny Waimea morning">
     <div class="lede">
       <h1 data-edit="tagline" class="disp">Performance. Repair. Fun.</h1>
       <p data-edit="intro">Air-cooled Porsches and everyday repair. Waimea, Hawaiʻi.</p>
