@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dime Auto Service E</title>
+<meta name="description" content="Dime Auto Service. Air-cooled Porsche performance and general repair in Waimea (Kamuela), Hawaiʻi Island. Performance. Repair. Fun.">
+<meta property="og:title" content="Dime Auto Service, Waimea">
+<meta property="og:description" content="Performance. Repair. Fun.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://dimeautoservice.com/">
+<meta property="og:image" content="https://dimeautoservice.com/gauges.jpg">
+<meta name="robots" content="noindex,nofollow">
+<style id="gate-hide">body>*:not(#gate){display:none!important}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500&display=swap" rel="stylesheet">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"AutoRepair","name":"Dime Auto Service","slogan":"Performance. Repair. Fun.","url":"https://dimeautoservice.com/","email":"dimeracecars@gmail.com","image":"https://dimeautoservice.com/gauges.jpg","address":{"@type":"PostalAddress","addressLocality":"Waimea (Kamuela)","addressRegion":"HI","postalCode":"96743","addressCountry":"US"},"areaServed":"Hawaiʻi Island","sameAs":["https://www.instagram.com/n8thaniel/"]}
+</script>
+<style>
+/* VOICE  spare photographer's portfolio (after otisdigital.co): the photo does the talking.
+   IDEA   a gallery wall: white, one hairline, an uppercase name, nothing extra.
+   PICTURE Nate's own wheel and gauges, large, inside the content width like a print.
+   COLOUR white, black, mid-grey for quiet links; night is black with white.
+   TYPE   Helvetica Neue 500 uppercase for the name and headings, Helvetica nav with 0.6px tracking, DM Sans body.
+   LAYOUT header bar + hairline; photo; tagline; three plain columns; one-column form beside details; centred footer. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0b0b);--ink:light-dark(#000000,#f2f2f2);--soft:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#d9d9d9,#2a2a2a);--field:light-dark(#ffffff,#0b0b0b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "DM Sans",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+:focus-visible{outline:1px solid var(--ink);outline-offset:4px}
+.wrap{max-width:1000px;margin:0 auto;padding-inline:max(16px,4vw)}
+.disp{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-weight:500;text-transform:uppercase;letter-spacing:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="gate" style="min-height:100vh;display:grid;place-items:center;padding:24px">
+  <form id="gate-form" style="display:grid;gap:12px;width:min(320px,100%);padding:0">
+    <label for="gate-pw" style="font-size:18px">Password</label>
+    <input id="gate-pw" type="password" autocomplete="current-password" autofocus>
+    <button class="btn" type="submit">Enter</button>
+    <span id="gate-msg" class="err" role="status"></span>
+  </form>
+</div>
+<script>
+{
+  const H = '9e9ccb9d1dc32b8e31efd7a324594d34e243ab30afa85d8dd49bf60ab56454dd';
+  const open = () => { document.getElementById('gate').remove(); document.getElementById('gate-hide').remove(); };
+  try { if (sessionStorage.getItem('dimes-ok') === H) open(); } catch (e) {}
+  const f = document.getElementById('gate-form');
+  if (f) f.addEventListener('submit', async e => {
+    e.preventDefault();
+    const v = document.getElementById('gate-pw').value.trim().toLowerCase();
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v));
+    const hex = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+    if (hex === H) { try { sessionStorage.setItem('dimes-ok', H); } catch (e) {} open(); }
+    else document.getElementById('gate-msg').textContent = 'Wrong password.';
+  });
+}
+</script>
+
+<style>
+.top{border-bottom:1px solid var(--line)}
+.top .bar{max-width:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px clamp(20px,3vw,40px);padding-block:22px}
+.name{font-size:clamp(22px,2.8vw,33px);line-height:1.1;text-decoration:none;margin:0}
+.nav{display:flex;flex-wrap:wrap;gap:4px 28px}
+.nav a{font:400 15px/1 Helvetica,"Helvetica Neue",Arial,sans-serif;letter-spacing:.6px;text-transform:uppercase;color:var(--soft);text-decoration:none;padding:12px 0}
+.nav a:hover{color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+</style>
+<header class="top">
+  <div class="wrap bar">
+    <a class="name disp" href="#">Dime Auto Service</a>
+    <nav class="nav" aria-label="Main"><a href="#work">Services</a><a href="#contact">Contact</a><a href="https://www.instagram.com/n8thaniel/">Instagram</a></nav>
+  </div>
+</header>
+
+<style>
+.hero{padding-top:clamp(36px,6vw,72px)}
+.hero img{display:block;width:100%;height:auto;aspect-ratio:1080/860;object-fit:cover}
+.lede{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 24px;padding-top:18px}
+.lede h1{font-size:clamp(20px,2.2vw,24px);line-height:1.2;margin:0}
+.lede p{margin:0;color:var(--soft)}
+</style>
+<main>
+<section class="hero">
+  <div class="wrap">
+    <img src="gauges.jpg" width="1080" height="860" alt="Steering wheel and air-cooled 911 gauges on a sunny Waimea morning">
+    <div class="lede">
+      <h1 class="disp">Performance. Repair. Fun.</h1>
+      <p>Air-cooled Porsches and everyday repair. Waimea, Hawaiʻi.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+.sec{padding-top:clamp(64px,9vw,120px)}
+.sec h2{font-size:15px;letter-spacing:.6px;margin:0 0 22px;color:var(--soft);font-weight:400;font-family:Helvetica,"Helvetica Neue",Arial,sans-serif}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px clamp(20px,3vw,40px)}
+.cols h3{font-size:17px;margin:0 0 10px}
+.cols ul{list-style:none;margin:0;padding:0;color:var(--soft)}
+.cols li{padding:3px 0}
+@media(max-width:720px){.cols{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="sec" id="work">
+  <div class="wrap">
+    <h2 class="disp">Services</h2>
+    <div class="cols">
+      <div><h3 class="disp">Performance</h3><ul><li>Air-cooled 911, 912, 930</li><li>Tune-ups and valve adjustments</li><li>Leaks and top-end work</li><li>Suspension and brakes</li></ul></div>
+      <div><h3 class="disp">Repair</h3><ul><li>Daily drivers and trucks</li><li>Diagnostics</li><li>Brakes and cooling</li><li>Pre-purchase inspections</li></ul></div>
+      <div><h3 class="disp">Fun</h3><ul><li>Track and back-road prep</li><li>Projects others gave up on</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.contact .wrap{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:40px clamp(28px,5vw,72px);align-items:start}
+form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px 24px}
+.f{display:grid;gap:4px}
+.f.full{grid-column:1/-1}
+label{font-size:14px;color:var(--soft)}
+input,textarea{font:16px/1.4 "DM Sans",system-ui,sans-serif;color:var(--ink);background:var(--field);border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 0;min-height:44px;width:100%}
+textarea{min-height:110px;resize:vertical}
+input:focus,textarea:focus{outline:none;border-bottom-color:var(--ink)}
+input[aria-invalid=true],textarea[aria-invalid=true]{border-bottom-color:#c62828}
+.err{color:#c62828;font-size:13px;min-height:0}
+.err:empty{display:none}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.send{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+.btn{font:500 14px/1 Helvetica,"Helvetica Neue",Arial,sans-serif;letter-spacing:.6px;text-transform:uppercase;background:var(--ink);color:var(--bg);border:1px solid var(--ink);border-radius:0;min-height:46px;padding:0 26px;cursor:pointer;transition:background .15s,color .15s}
+.btn:hover{background:var(--bg);color:var(--ink)}
+.btn:disabled{opacity:.5}
+.status{font-size:14px;color:var(--soft)}
+.details dl{margin:0;display:grid;gap:18px}
+.details dt{font-size:14px;color:var(--soft)}
+.details dd{margin:2px 0 0;overflow-wrap:anywhere}
+@media(max-width:800px){.contact .wrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){form{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="sec contact" id="contact">
+  <div class="wrap">
+    <div>
+      <h2 class="disp">Contact</h2>
+      <form id="form" novalidate>
+        <div class="f"><label for="name">Name</label><input id="name" name="name" autocomplete="name" required><span class="err" id="name-err"></span></div>
+        <div class="f"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" inputmode="email" required><span class="err" id="email-err"></span></div>
+        <div class="f"><label for="phone">Phone</label><input id="phone" name="phone" type="tel" autocomplete="tel" inputmode="tel"><span class="err" id="phone-err"></span></div>
+        <div class="f"><label for="car">Car (optional)</label><input id="car" name="car" autocomplete="off"></div>
+        <div class="f full"><label for="message">Message</label><textarea id="message" name="message" required></textarea><span class="err" id="message-err"></span></div>
+        <div class="hp" aria-hidden="true"><label for="company">Company</label><input id="company" name="company" tabindex="-1" autocomplete="off"></div>
+        <!-- Production: Cloudflare Turnstile widget goes here -->
+        <div class="send"><button class="btn" type="submit" id="submit">Send</button><span class="status" id="status" role="status" aria-live="polite"></span></div>
+      </form>
+    </div>
+    <aside class="details" aria-label="Contact details">
+      <h2 class="disp" aria-hidden="true">&nbsp;</h2>
+      <dl>
+        <div><dt>Email</dt><dd><a href="mailto:dimeracecars@gmail.com">dimeracecars@gmail.com</a></dd></div>
+        <div><dt>Instagram</dt><dd><a href="https://www.instagram.com/n8thaniel/">@n8thaniel</a></dd></div>
+        <div><dt>Location</dt><dd>Waimea (Kamuela), Hawaiʻi Island</dd></div>
+        <div><dt>Hours</dt><dd>By appointment</dd></div>
+      </dl>
+    </aside>
+  </div>
+</section>
+</main>
+
+<style>
+.foot{padding-block:clamp(64px,9vw,120px) 40px;text-align:center;font-size:14.72px}
+.foot p{margin:0}
+@media(max-width:800px){.details h2{display:none}}
+</style>
+<footer class="foot">
+  <p>© <span id="yr">2026</span>, Dime Auto Service. Waimea, Hawaiʻi.</p>
+</footer>
+
+<script>
+{
+  const $ = id => document.getElementById(id);
+  $('yr').textContent = new Date().getFullYear();
+  const form = $('form'), status = $('status'), btn = $('submit');
+  const rules = {
+    name: v => v.trim() ? '' : 'Your name, please.',
+    email: v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) ? '' : 'A valid email so I can reply.',
+    phone: v => !v.trim() || v.replace(/\D/g, '').length >= 7 ? '' : 'That number looks short.',
+    message: v => v.trim().length >= 5 ? '' : 'A few words about the car.'
+  };
+  const check = k => {
+    const el = $(k), msg = rules[k](el.value);
+    $(k + '-err').textContent = msg;
+    el.setAttribute('aria-invalid', msg ? 'true' : 'false');
+    return !msg;
+  };
+  Object.keys(rules).forEach(k => $(k).addEventListener('blur', () => { if ($(k).value) check(k); }));
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const bad = Object.keys(rules).filter(k => !check(k));
+    if (bad.length) { $(bad[0]).focus(); status.textContent = 'Check the highlighted fields.'; return; }
+    if ($('company').value) return;
+    const data = Object.fromEntries(new FormData(form));
+    btn.disabled = true; status.textContent = 'Sending…';
+    try {
+      const r = await fetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+      if (!r.ok) throw new Error(r.status);
+      form.querySelectorAll('input,textarea').forEach(el => el.value = '');
+      status.textContent = "Sent. I'll reply by email.";
+    } catch (err) {
+      status.textContent = "Couldn't send. Email dimeracecars@gmail.com instead.";
+    } finally { btn.disabled = false; }
+  });
+}
+</script>
+</body>
+</html>
