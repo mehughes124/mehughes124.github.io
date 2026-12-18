@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Don't leak the space hash in the URL to carrier sites on outbound clicks -->
+  <meta name="referrer" content="no-referrer">
+  <title>Package Tracker</title>
+  <!-- Turnstile (only invoked on claim) -->
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+  <style>
+    :root {
+      --green: #2FBF71;
+      --red: #ef2d56;
+      --ink: #363537;
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap { max-width: 560px; margin: 0 auto; padding: 28px 18px 60px; }
+    h1 { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.02em; margin: 0 0 18px; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin: -10px 0 24px; }
+
+    .btn {
+      background: var(--green); color: #fff; border: 2px solid var(--green);
+      padding: 10px 20px; border-radius: 9999px; font-weight: 600; font-size: 0.95rem;
+      cursor: pointer; transition: all .15s ease;
+    }
+    .btn:hover { background: transparent; color: var(--green); }
+    .btn.block { display: block; margin: 0 auto; }
+    .btn:disabled { opacity: .5; cursor: default; }
+
+    .card {
+      background: var(--card); border-radius: 12px; padding: 14px 16px;
+      box-shadow: 0 1px 2px rgba(0,0,0,.05); margin-bottom: 10px;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .card .name { font-weight: 600; flex: 0 0 auto; }
+    .card .spacer { flex: 1 1 auto; }
+    .card a.track { color: #2563eb; text-decoration: none; font-weight: 600; }
+    .card a.track:hover { text-decoration: underline; }
+    .card .carrier { font-size: .75rem; color: var(--muted); }
+    .trash {
+      width: 22px; height: 22px; cursor: pointer; flex: 0 0 auto;
+      stroke: var(--red); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+    }
+    .confirm { color: var(--muted); font-size: .9rem; }
+    .confirm .yes { color: var(--green); cursor: pointer; font-weight: 700; margin: 0 8px; }
+    .confirm .no  { color: var(--red);   cursor: pointer; font-weight: 700; }
+
+    .form { background: var(--card); border-radius: 12px; padding: 18px; box-shadow: 0 4px 12px rgba(0,0,0,.08); margin-top: 14px; }
+    .form.hidden { display: none; }
+    label { display: block; font-size: .85rem; font-weight: 600; margin-bottom: 4px; }
+    input[type=text] {
+      width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 8px;
+      font-size: .95rem; margin-bottom: 14px;
+    }
+    input[type=text]:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,.25); }
+    .hint { font-size: .82rem; margin: -8px 0 12px; min-height: 1em; }
+
+    .gate { text-align: center; padding: 40px 0; }
+    .gate p { color: var(--muted); }
+    #ts-widget { display: flex; justify-content: center; margin: 16px 0; }
+    .linkrow { font-size: .8rem; color: var(--muted); margin-top: 28px; word-break: break-all; }
+    .linkrow a { color: var(--green); }
+    .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 8px; font-size: .85rem;
+      opacity: 0; transition: opacity .2s; pointer-events: none; }
+    .toast.show { opacity: 1; }
+    .empty { color: var(--muted); text-align: center; padding: 24px 0; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Current Tracked Packages</h1>
+
+    <!-- GATE: shown when there's no space yet -->
+    <div id="gate" class="gate" style="display:none;">
+      <p>Claim a private tracking space. The link is your key &mdash; save it, anyone with it can view and edit.</p>
+      <div id="ts-widget"></div>
+      <button id="claim-btn" class="btn" disabled>Claim my space</button>
+    </div>
+
+    <!-- APP: shown when a space is loaded -->
+    <div id="app" style="display:none;">
+      <div id="package-list"></div>
+
+      <div style="margin-top: 20px;">
+        <button id="add-btn" class="btn block">Add New Package</button>
+        <div id="form" class="form hidden">
+          <label for="pkg-name">Package Name</label>
+          <input id="pkg-name" type="text" autocomplete="off">
+
+          <label for="pkg-link">Tracking Number or Link</label>
+          <input id="pkg-link" type="text" placeholder="Paste a tracking number or a URL" autocomplete="off">
+          <p id="hint" class="hint"></p>
+
+          <button id="save-btn" class="btn block">Save Package</button>
+        </div>
+      </div>
+
+      <div class="linkrow">
+        Your space: <a id="space-link" href="#"></a>
+        &nbsp;&middot;&nbsp; <a href="#" id="forget">forget on this device</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- Reused verbatim from the extension -->
+  <script src="tracking.bundle.js"></script>
+  <script src="detect.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
