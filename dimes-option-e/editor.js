@@ -1,0 +1,190 @@
+// Dime edit mode. Loaded only when the URL has ?edit.
+// Click any outlined text to change it; use the sliders for spacing and sizes; Save commits site.json to GitHub,
+// which triggers a Cloudflare rebuild. Plain text only, and every number stays inside the limits in src/limits.mjs.
+(async () => {
+  const root = document.documentElement;
+  const LIMITS = JSON.parse(document.getElementById('dime-limits').textContent);
+  const VARS = { contentWidth: ['--maxw', 'px'], sectionGap: ['--gap', 'px'], nameSize: ['--name', 'px'], taglineSize: ['--h1', 'px'], bodySize: ['--body', 'px'], lineHeight: ['--lh', ''], photoHeight: ['--photo', ''] };
+  const TOKEN_KEY = 'dime-gh-token';
+  const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} } };
+
+  let site, saved;
+  try {
+    site = await (await fetch('site.json', { cache: 'no-store' })).json();
+  } catch (e) {
+    alertBar('Edit mode could not load site.json.');
+    return;
+  }
+  saved = JSON.stringify(site);
+
+  const get = (path) => path.split('.').reduce((o, k) => o?.[k], site);
+  const set = (path, v) => { const ks = path.split('.'); const last = ks.pop(); ks.reduce((o, k) => o[k], site)[last] = v; };
+  const dirty = () => JSON.stringify(site) !== saved;
+
+  // ---------- styles for the editor UI ----------
+  const css = document.createElement('style');
+  css.textContent = `
+  [data-edit]{outline:1px dashed color-mix(in srgb,var(--ink) 35%,transparent);outline-offset:3px;cursor:text;border-radius:1px}
+  [data-edit]:hover,[data-edit]:focus{outline:1px solid #2f6fed;background:color-mix(in srgb,#2f6fed 7%,transparent)}
+  [data-edit]:empty::before{content:'(empty)';color:#c62828}
+  h1[data-edit],h2[data-edit],p[data-edit],dd[data-edit]{width:fit-content;max-width:100%}
+  .ed-li{display:flex;align-items:baseline;gap:8px}
+  .ed-x,.ed-add{font:500 12px/1 "DM Sans",system-ui,sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--soft);border-radius:999px;cursor:pointer}
+  .ed-x{width:22px;height:22px;flex:none;opacity:.6}.ed-x:hover{opacity:1;color:#c62828;border-color:#c62828}
+  .ed-add{margin-top:8px;padding:7px 12px}.ed-add:hover{color:var(--ink);border-color:var(--ink)}
+  .ed{position:fixed;left:16px;bottom:16px;z-index:20;width:min(320px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;background:var(--bg);color:var(--ink);border:1px solid var(--ink);font:14px/1.4 "DM Sans",system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.18)}
+  .ed header{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+  .ed header b{font:500 13px/1 Helvetica,"Helvetica Neue",Arial,sans-serif;letter-spacing:.6px;text-transform:uppercase}
+  .ed .body{padding:8px 14px 14px;display:grid;gap:12px}
+  .ed .row{display:grid;gap:4px}
+  .ed .row div{display:flex;justify-content:space-between;color:var(--soft);font-size:13px}
+  .ed .row output{color:var(--ink);font-variant-numeric:tabular-nums}
+  .ed input[type=range]{width:100%;min-height:24px;accent-color:var(--ink);padding:0;border:0}
+  .ed input[type=password],.ed input[type=text]{font:14px/1.3 "DM Sans",system-ui,sans-serif;border:1px solid var(--line);padding:8px;min-height:36px}
+  .ed .acts{display:flex;flex-wrap:wrap;gap:8px}
+  .ed button.b{font:500 12px/1 Helvetica,"Helvetica Neue",Arial,sans-serif;letter-spacing:.6px;text-transform:uppercase;min-height:38px;padding:0 14px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+  .ed button.b.primary{background:var(--ink);color:var(--bg)}
+  .ed button.b:disabled{opacity:.4;cursor:default}
+  .ed .msg{font-size:13px;color:var(--soft);min-height:1.4em}
+  .ed details summary{cursor:pointer;color:var(--soft);font-size:13px}
+  .ed .min{background:none;border:0;color:var(--soft);cursor:pointer;font-size:18px;line-height:1;padding:4px 6px}
+  .ed.small .body{display:none}
+  .mode{display:none}`;
+  document.head.append(css);
+
+  // ---------- inline text editing ----------
+  const pastePlain = (e) => { e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain').replace(/\s+/g, ' ')); };
+  const wire = (el) => {
+    try { el.contentEditable = 'plaintext-only'; } catch (e) {}
+    if (el.contentEditable !== 'plaintext-only') el.contentEditable = 'true';
+    el.spellcheck = true;
+    el.addEventListener('paste', pastePlain);
+    el.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } });
+    el.addEventListener('input', () => {
+      const v = el.textContent.replace(/\s+/g, ' ').trim();
+      set(el.dataset.edit, v);
+      if (el.dataset.edit === 'contact.email') el.closest('a').href = 'mailto:' + v;
+      if (el.dataset.edit === 'contact.instagram') el.closest('a').href = 'https://www.instagram.com/' + encodeURIComponent(v) + '/';
+      update();
+    });
+  };
+  document.querySelectorAll('[data-edit]').forEach(wire);
+  // Links shouldn't navigate while editing them.
+  document.addEventListener('click', (e) => { const a = e.target.closest('a'); if (a && a.querySelector('[data-edit]') || e.target.closest('a[data-edit]')) e.preventDefault(); }, true);
+
+  // Service lists: remove (×) and add items.
+  const drawList = (ul) => {
+    const path = ul.dataset.list, items = get(path);
+    ul.innerHTML = '';
+    items.forEach((txt, j) => {
+      const li = document.createElement('li'); li.className = 'ed-li';
+      const span = document.createElement('span'); span.dataset.edit = `${path}.${j}`; span.textContent = txt; wire(span);
+      const x = document.createElement('button'); x.type = 'button'; x.className = 'ed-x'; x.textContent = '×'; x.title = 'Remove';
+      x.onclick = () => { items.splice(j, 1); drawList(ul); update(); };
+      li.append(span, x); ul.append(li);
+    });
+    const add = document.createElement('button'); add.type = 'button'; add.className = 'ed-add'; add.textContent = '+ Add line';
+    add.onclick = () => { if (items.length >= 8) return; items.push('New line'); drawList(ul); update(); const last = ul.querySelectorAll('[data-edit]'); const el = last[last.length - 1]; el.focus(); document.getSelection().selectAllChildren(el); };
+    add.disabled = items.length >= 8;
+    const li = document.createElement('li'); li.append(add); ul.append(li);
+  };
+  document.querySelectorAll('[data-list]').forEach(drawList);
+
+  // ---------- panel ----------
+  const panel = document.createElement('section');
+  panel.className = 'ed'; panel.setAttribute('aria-label', 'Edit mode');
+  const rows = Object.entries(LIMITS).map(([k, l]) => `
+    <label class="row"><div><span>${l.label}</span><output id="o-${k}"></output></div>
+    <input type="range" id="r-${k}" min="${l.min}" max="${l.max}" step="${l.step}"></label>`).join('');
+  panel.innerHTML = `
+    <header><b>Edit mode</b><span><button class="min" id="ed-min" title="Minimise" aria-label="Minimise">${innerWidth < 700 ? '+' : '–'}</button></span></header>
+    <div class="body">
+      <p class="msg" style="margin:0">Click any outlined text to change it.</p>
+      ${rows}
+      <details id="ed-tok"><summary>GitHub token</summary>
+        <div class="row" style="margin-top:8px"><input type="password" id="ed-token" placeholder="github_pat_…" autocomplete="off">
+        <div><span>Fine-grained token, this repo only, Contents: read and write. Kept in this browser.</span></div></div>
+      </details>
+      <div class="acts">
+        <button class="b primary" id="ed-save">Save</button>
+        <button class="b" id="ed-reset">Undo all</button>
+        <button class="b" id="ed-copy">Copy JSON</button>
+        <button class="b" id="ed-exit">Exit</button>
+      </div>
+      <p class="msg" id="ed-msg" role="status" aria-live="polite"></p>
+    </div>`;
+  document.body.append(panel);
+  if (innerWidth < 700) panel.classList.add('small');
+  const $ = (id) => panel.querySelector('#' + id);
+  const msg = (t) => { $('ed-msg').textContent = t; };
+
+  const fmt = (k, v) => (LIMITS[k].unit === 'px' ? `${v}px` : LIMITS[k].unit ? `${v} ${LIMITS[k].unit}` : `${v}`);
+  const applyStyle = () => Object.entries(VARS).forEach(([k, [v, u]]) => {
+    root.style.setProperty(v, site.style[k] + u);
+    $('o-' + k).textContent = fmt(k, site.style[k]);
+    $('r-' + k).value = site.style[k];
+  });
+  Object.keys(LIMITS).forEach((k) => $('r-' + k).addEventListener('input', (e) => {
+    const l = LIMITS[k]; site.style[k] = Math.min(l.max, Math.max(l.min, Number(e.target.value))); applyStyle(); update();
+  }));
+  applyStyle();
+
+  const repoOk = site.editor && /^[\w.-]+\/[\w.-]+$/.test(site.editor.repo || '') && !/^OWNER\//.test(site.editor.repo);
+  $('ed-token').value = store.get(TOKEN_KEY) || '';
+  if (!$('ed-token').value && repoOk) $('ed-tok').open = true;
+  $('ed-token').addEventListener('change', (e) => store.set(TOKEN_KEY, e.target.value.trim()));
+
+  function update() {
+    $('ed-save').disabled = !dirty() || !repoOk;
+    $('ed-reset').disabled = !dirty();
+    if (!repoOk) msg('Preview only: this copy isn\u2019t connected to a repo. Use Copy JSON to send your changes.');
+    else if (dirty()) msg('Unsaved changes.');
+  }
+  update();
+
+  $('ed-min').onclick = () => { panel.classList.toggle('small'); $('ed-min').textContent = panel.classList.contains('small') ? '+' : '–'; };
+  $('ed-reset').onclick = () => { if (!dirty()) return; location.reload(); };
+  $('ed-exit').onclick = () => {
+    if (dirty() && !window.confirm('Leave without saving?')) return;
+    const u = new URL(location.href); u.searchParams.delete('edit'); location.href = u.toString();
+  };
+  $('ed-copy').onclick = async () => {
+    try { await navigator.clipboard.writeText(JSON.stringify(site, null, 2) + '\n'); msg('Copied site.json to the clipboard.'); }
+    catch (e) { msg('Couldn\u2019t copy. Your browser blocked the clipboard.'); }
+  };
+  window.addEventListener('beforeunload', (e) => { if (dirty()) { e.preventDefault(); e.returnValue = ''; } });
+
+  // ---------- save: commit site.json through the GitHub API ----------
+  const b64 = (s) => { const bytes = new TextEncoder().encode(s); let bin = ''; bytes.forEach((b) => { bin += String.fromCharCode(b); }); return btoa(bin); };
+  $('ed-save').onclick = async () => {
+    const token = $('ed-token').value.trim();
+    if (!token) { $('ed-tok').open = true; $('ed-token').focus(); msg('Paste your GitHub token first.'); return; }
+    store.set(TOKEN_KEY, token);
+    const { repo, branch = 'main', path = 'site.json' } = site.editor;
+    const api = `https://api.github.com/repos/${repo}/contents/${path.split('/').map(encodeURIComponent).join('/')}`;
+    const headers = { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+    $('ed-save').disabled = true; msg('Saving…');
+    try {
+      const cur = await fetch(`${api}?ref=${encodeURIComponent(branch)}`, { headers, cache: 'no-store' });
+      if (cur.status === 401) throw new Error('GitHub rejected the token. Check it hasn\u2019t expired.');
+      if (cur.status === 404) throw new Error(`Can\u2019t see ${repo}. Check the token has access to that repo.`);
+      if (!cur.ok) throw new Error(`GitHub said ${cur.status}.`);
+      const { sha } = await cur.json();
+      const res = await fetch(api, {
+        method: 'PUT', headers,
+        body: JSON.stringify({ message: 'Edit site content (edit mode)', content: b64(JSON.stringify(site, null, 2) + '\n'), sha, branch }),
+      });
+      if (res.status === 409) throw new Error('site.json changed on GitHub since you opened this page. Reload and redo your change.');
+      if (res.status === 403) throw new Error('The token can read but not write. Give it Contents: read and write.');
+      if (!res.ok) throw new Error(`GitHub said ${res.status}.`);
+      saved = JSON.stringify(site);
+      update();
+      msg('Saved. The live site updates in about a minute.');
+    } catch (e) {
+      msg(e.message || 'Save failed.');
+      update();
+    }
+  };
+
+  function alertBar(t) { const p = document.createElement('p'); p.textContent = t; p.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:20;background:#c62828;color:#fff;padding:10px 14px;margin:0'; document.body.append(p); }
+})();
