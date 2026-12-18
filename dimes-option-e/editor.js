@@ -42,6 +42,10 @@
   .ed .row div{display:flex;justify-content:space-between;color:var(--soft);font-size:13px}
   .ed .row output{color:var(--ink);font-variant-numeric:tabular-nums}
   .ed input[type=range]{width:100%;min-height:24px;accent-color:var(--ink);padding:0;border:0}
+  .ed .seg{display:flex;gap:6px;margin-top:2px}
+  .ed .seg button{flex:1;min-height:34px;font:500 13px/1 "DM Sans",system-ui,sans-serif;color:var(--soft);background:var(--bg);border:1px solid var(--line);border-radius:3px;cursor:pointer;transition:background .12s,color .12s,border-color .12s}
+  .ed .seg button:hover{color:var(--ink);border-color:var(--soft)}
+  .ed .seg button[aria-pressed=true]{background:color-mix(in srgb,var(--ink) 86%,var(--bg));border-color:transparent;color:var(--bg)}
   .ed input[type=password],.ed input[type=text]{font:14px/1.3 "DM Sans",system-ui,sans-serif;border:1px solid var(--line);padding:8px;min-height:36px}
   .ed .acts{display:flex;flex-wrap:wrap;gap:8px}
   .ed button.b{font:500 12px/1 Helvetica,"Helvetica Neue",Arial,sans-serif;letter-spacing:.6px;text-transform:uppercase;min-height:38px;padding:0 14px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
@@ -95,9 +99,17 @@
   // ---------- panel ----------
   const panel = document.createElement('section');
   panel.className = 'ed'; panel.setAttribute('aria-label', 'Edit mode');
-  const rows = Object.entries(LIMITS).map(([k, l]) => `
-    <label class="row"><div><span>${l.label}</span><output id="o-${k}"></output></div>
-    <input type="range" id="r-${k}" min="${l.min}" max="${l.max}" step="${l.step}"></label>`).join('');
+  const fmt = (k, v) => { if (LIMITS[k].names) return LIMITS[k].names[v] ?? String(v); const u = LIMITS[k].unit; return u === 'px' || u.startsWith('%') ? `${v}${u}` : u ? `${v} ${u}` : `${v}`; };
+  // Three values or fewer: little option boxes. More: a slider.
+  const choices = (l) => { const n = Math.round((l.max - l.min) / l.step) + 1; return n <= 3 ? Array.from({ length: n }, (_, i) => Math.round((l.min + i * l.step) * 1000) / 1000) : null; };
+  const rows = Object.entries(LIMITS).map(([k, l]) => {
+    const opts = choices(l);
+    return opts
+      ? `<div class="row" role="group" aria-labelledby="lb-${k}"><div><span id="lb-${k}">${l.label}</span></div>
+         <div class="seg" id="s-${k}">${opts.map((v) => `<button type="button" data-v="${v}">${fmt(k, v)}</button>`).join('')}</div></div>`
+      : `<label class="row"><div><span>${l.label}</span><output id="o-${k}"></output></div>
+         <input type="range" id="r-${k}" min="${l.min}" max="${l.max}" step="${l.step}"></label>`;
+  }).join('');
   panel.innerHTML = `
     <header><b>Edit mode</b><span><button class="min" id="ed-min" title="Minimise" aria-label="Minimise">${innerWidth < 700 ? '+' : '–'}</button></span></header>
     <div class="body">
@@ -120,15 +132,20 @@
   const $ = (id) => panel.querySelector('#' + id);
   const msg = (t) => { $('ed-msg').textContent = t; };
 
-  const fmt = (k, v) => { if (LIMITS[k].names) return LIMITS[k].names[v] ?? String(v); const u = LIMITS[k].unit; return u === 'px' || u.startsWith('%') ? `${v}${u}` : u ? `${v} ${u}` : `${v}`; };
   const applyStyle = () => Object.entries(VARS).forEach(([k, [v, u]]) => {
     root.style.setProperty(v, site.style[k] + u);
+    if (choices(LIMITS[k])) { $('s-' + k).querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', Number(b.dataset.v) === Number(site.style[k]))); return; }
     $('o-' + k).textContent = fmt(k, site.style[k]);
     $('r-' + k).value = site.style[k];
   });
-  Object.keys(LIMITS).forEach((k) => $('r-' + k).addEventListener('input', (e) => {
-    const l = LIMITS[k]; site.style[k] = Math.min(l.max, Math.max(l.min, Number(e.target.value))); applyStyle(); update();
-  }));
+  Object.keys(LIMITS).forEach((k) => {
+    const l = LIMITS[k];
+    if (choices(l)) {
+      $('s-' + k).addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; site.style[k] = Number(b.dataset.v); applyStyle(); update(); });
+    } else {
+      $('r-' + k).addEventListener('input', (e) => { site.style[k] = Math.min(l.max, Math.max(l.min, Number(e.target.value))); applyStyle(); update(); });
+    }
+  });
   applyStyle();
 
   const repoOk = site.editor && /^[\w.-]+\/[\w.-]+$/.test(site.editor.repo || '') && !/^OWNER\//.test(site.editor.repo);
