@@ -132,13 +132,14 @@
   const repoOk = site.editor && /^[\w.-]+\/[\w.-]+$/.test(site.editor.repo || '') && !/^OWNER\//.test(site.editor.repo);
   $('ed-token').value = store.get(TOKEN_KEY) || '';
   if (!$('ed-token').value && repoOk) $('ed-tok').open = true;
+  if (!repoOk) $('ed-tok').hidden = true;
   $('ed-token').addEventListener('change', (e) => store.set(TOKEN_KEY, e.target.value.trim()));
 
   function update() {
-    $('ed-save').disabled = !dirty() || !repoOk;
+    $('ed-save').disabled = !dirty();
     $('ed-reset').disabled = !dirty();
-    if (!repoOk) msg('Preview only: this copy isn\u2019t connected to a repo. Use Copy JSON to send your changes.');
-    else if (dirty()) msg('Unsaved changes.');
+    if (dirty()) msg(repoOk ? 'Unsaved changes.' : 'Unsaved changes. Save downloads site.json.');
+    else if (!repoOk) msg('Not connected to a repo: Save downloads site.json to this device.');
   }
   update();
 
@@ -156,7 +157,17 @@
 
   // ---------- save: commit site.json through the GitHub API ----------
   const b64 = (s) => { const bytes = new TextEncoder().encode(s); let bin = ''; bytes.forEach((b) => { bin += String.fromCharCode(b); }); return btoa(bin); };
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(site, null, 2) + '\n'], { type: 'application/json' }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: 'site.json' });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    saved = JSON.stringify(site);
+    update();
+    msg('Downloaded site.json. Commit it to the repo (replace site.json) to publish.');
+  };
   $('ed-save').onclick = async () => {
+    if (!repoOk) { download(); return; }
     const token = $('ed-token').value.trim();
     if (!token) { $('ed-tok').open = true; $('ed-token').focus(); msg('Paste your GitHub token first.'); return; }
     store.set(TOKEN_KEY, token);
