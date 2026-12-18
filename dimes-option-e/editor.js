@@ -55,14 +55,22 @@
   .ed details summary{cursor:pointer;color:var(--soft);font-size:13px}
   .ed .min{background:none;border:0;color:var(--soft);cursor:pointer;font-size:18px;line-height:1;padding:4px 6px}
   .ed.small .body{display:none}
+  .ed-preview [data-edit],.ed-preview [data-edit]:hover{outline:none;background:none;cursor:auto}
+  .ed-preview .ed-x,.ed-preview .ed-addrow{display:none}
+  .ed .hint{margin:4px 0 0;font-size:13px;color:var(--soft)}
   .mode{display:none}`;
   document.head.append(css);
 
   // ---------- inline text editing ----------
   const pastePlain = (e) => { e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain').replace(/\s+/g, ' ')); };
-  const wire = (el) => {
+  let preview = false;
+  const setEditable = (el, on) => {
+    if (!on) { el.contentEditable = 'false'; return; }
     try { el.contentEditable = 'plaintext-only'; } catch (e) {}
     if (el.contentEditable !== 'plaintext-only') el.contentEditable = 'true';
+  };
+  const wire = (el) => {
+    setEditable(el, !preview);
     el.spellcheck = true;
     el.addEventListener('paste', pastePlain);
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } });
@@ -92,7 +100,7 @@
     const add = document.createElement('button'); add.type = 'button'; add.className = 'ed-add'; add.textContent = '+ Add line';
     add.onclick = () => { if (items.length >= 8) return; items.push('New line'); drawList(ul); update(); const last = ul.querySelectorAll('[data-edit]'); const el = last[last.length - 1]; el.focus(); document.getSelection().selectAllChildren(el); };
     add.disabled = items.length >= 8;
-    const li = document.createElement('li'); li.append(add); ul.append(li);
+    const li = document.createElement('li'); li.className = 'ed-addrow'; li.append(add); ul.append(li);
   };
   document.querySelectorAll('[data-list]').forEach(drawList);
 
@@ -113,7 +121,9 @@
   panel.innerHTML = `
     <header><b>Edit mode</b><span><button class="min" id="ed-min" title="Minimise" aria-label="Minimise">${innerWidth < 700 ? '+' : '–'}</button></span></header>
     <div class="body">
-      <p class="msg" style="margin:0">Click any outlined text to change it.</p>
+      <div class="row" role="group" aria-labelledby="lb-view"><div><span id="lb-view">View</span></div>
+        <div class="seg" id="ed-view"><button type="button" data-v="edit" aria-pressed="true">Editing</button><button type="button" data-v="preview" aria-pressed="false">Preview</button></div>
+        <p class="hint" id="ed-hint">Outlined text can be clicked and changed.</p></div>
       ${rows}
       <details id="ed-tok"><summary>GitHub token</summary>
         <div class="row" style="margin-top:8px"><input type="password" id="ed-token" placeholder="github_pat_…" autocomplete="off">
@@ -129,6 +139,16 @@
     </div>`;
   document.body.append(panel);
   if (innerWidth < 700) panel.classList.add('small');
+  // View: Editing shows outlines and the list controls; Preview shows the page as visitors see it (sliders still work).
+  const setView = (v) => {
+    preview = v === 'preview';
+    root.classList.toggle('ed-preview', preview);
+    document.querySelectorAll('[data-edit]').forEach((el) => setEditable(el, !preview));
+    if (preview && document.activeElement && document.activeElement.isContentEditable === false) document.activeElement.blur();
+    panel.querySelectorAll('#ed-view button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === v));
+    panel.querySelector('#ed-hint').textContent = preview ? 'Showing the page as visitors see it. Sliders still work.' : 'Outlined text can be clicked and changed.';
+  };
+  panel.querySelector('#ed-view').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setView(b.dataset.v); });
   const $ = (id) => panel.querySelector('#' + id);
   const msg = (t) => { $('ed-msg').textContent = t; };
 
