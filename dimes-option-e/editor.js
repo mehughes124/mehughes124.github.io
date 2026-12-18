@@ -4,7 +4,7 @@
 (async () => {
   const root = document.documentElement;
   const LIMITS = JSON.parse(document.getElementById('dime-limits').textContent);
-  const VARS = { contentWidth: ['--maxw', 'px'], sectionGap: ['--gap', 'px'], nameSize: ['--name', 'px'], taglineSize: ['--h1', 'px'], bodySize: ['--body', 'px'], lineHeight: ['--lh', ''], photoHeight: ['--photo', ''] };
+  const VARS = { contentWidth: ['--maxw', 'px'], sectionGap: ['--gap', 'px'], nameSize: ['--name', 'px'], taglineSize: ['--h1', 'px'], bodySize: ['--body', 'px'], lineHeight: ['--lh', ''], photoHeight: ['--photo', ''], nameWeight: ['--nw', ''], headingWeight: ['--hw', ''], bodyWeight: ['--bw', ''] };
   const TOKEN_KEY = 'dime-gh-token';
   const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} } };
 
@@ -15,6 +15,8 @@
     alertBar('Edit mode could not load site.json.');
     return;
   }
+  site.style = site.style || {};
+  Object.keys(LIMITS).forEach((k) => { if (!Number.isFinite(Number(site.style[k]))) site.style[k] = LIMITS[k].min; });
   saved = JSON.stringify(site);
 
   const get = (path) => path.split('.').reduce((o, k) => o?.[k], site);
@@ -118,7 +120,7 @@
   const $ = (id) => panel.querySelector('#' + id);
   const msg = (t) => { $('ed-msg').textContent = t; };
 
-  const fmt = (k, v) => { const u = LIMITS[k].unit; return u === 'px' || u.startsWith('%') ? `${v}${u}` : u ? `${v} ${u}` : `${v}`; };
+  const fmt = (k, v) => { if (LIMITS[k].names) return LIMITS[k].names[v] ?? String(v); const u = LIMITS[k].unit; return u === 'px' || u.startsWith('%') ? `${v}${u}` : u ? `${v} ${u}` : `${v}`; };
   const applyStyle = () => Object.entries(VARS).forEach(([k, [v, u]]) => {
     root.style.setProperty(v, site.style[k] + u);
     $('o-' + k).textContent = fmt(k, site.style[k]);

@@ -49,6 +49,9 @@
     "taglineSize": 24,
     "bodySize": 16,
     "lineHeight": 1.6,
+    "nameWeight": 400,
+    "headingWeight": 400,
+    "bodyWeight": 400,
     "photoHeight": 60
   },
   "editor": {
