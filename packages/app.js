@@ -107,7 +107,7 @@ function renderStatus() {
   const n = packages.length;
   const count = n < WORDS.length ? WORDS[n] : String(n);
   $('status').textContent =
-    n === 0 ? 'Nothing on the way.'
+    n === 0 ? 'Nothing tracked yet.'
     : `${count} package${n === 1 ? '' : 's'} on the way.`;
 }
 
@@ -129,10 +129,13 @@ function renderList() {
 
   if (!packages.length) {
     const li = el('li', 'empty');
-    li.append(
-      el('p', 'lead', 'Your list is empty.'),
-      el('p', 'sub', 'Add a package with its tracking number or tracking link.')
+    const ring = el('span', 'empty-stamp'); ring.setAttribute('aria-hidden', 'true');
+    const text = el('div');
+    text.append(
+      el('p', 'lead', 'Ready for your first package'),
+      el('p', 'sub', 'Paste a tracking number or link and the carrier is recognized for you.')
     );
+    li.append(ring, text);
     list.appendChild(li);
     return;
   }
@@ -281,12 +284,26 @@ function bookmarkletCode() {
   const base = `${location.origin}${location.pathname}#h=${hash}&add=`;
   return `javascript:void(window.open('${base}'+encodeURIComponent(location.href)))`;
 }
+function setupForDevice() {
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const touch = ios || /Android/.test(ua) || matchMedia('(pointer: coarse)').matches;
+  const safari = /Safari/.test(ua) && !/Chrome|CriOS|Chromium|Edg|Android|Firefox|FxiOS/.test(ua);
+  $('bm-desktop').hidden = touch;
+  $('bm-touch').hidden = !touch;
+  $('bar-name').textContent = safari ? 'Favorites bar' : 'bookmarks bar';
+  $('touch-note').textContent = ios
+    ? 'To use it, open your bookmarks and tap Add to Packages. If you already set it up in Safari on a Mac, iCloud may have synced it here.'
+    : 'To use it, type Add to Packages in the address bar and tap the bookmark when it appears.';
+}
+setupForDevice();
+
 $('bookmarklet').addEventListener('click', (e) => {
   e.preventDefault();
-  toast('Drag this button to your Favorites bar.');
+  toast(`Drag this button to your ${$('bar-name').textContent}.`);
 });
 $('copy-bm').addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText(bookmarkletCode()); toast('Bookmarklet copied'); }
+  try { await navigator.clipboard.writeText(bookmarkletCode()); toast('Bookmark code copied'); }
   catch { toast('Copy failed. Try again.'); }
 });
 
