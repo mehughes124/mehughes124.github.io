@@ -19,6 +19,12 @@ function hashFromUrl() {
   const m = location.hash.match(/[#&]h=([A-Za-z0-9]+)/);
   return m ? m[1] : null;
 }
+// A link sent by the bookmarklet arrives as #h=<key>&add=<url>.
+function addFromUrl() {
+  const m = location.hash.match(/[#&]add=([^&]*)/);
+  if (!m) return null;
+  try { return decodeURIComponent(m[1]).trim() || null; } catch { return null; }
+}
 function setUrlHash(h) {
   history.replaceState(null, '', `${location.pathname}#h=${h}`);
 }
@@ -228,7 +234,11 @@ function previewInput() {
   const r = window.PackageResolver.resolveInput(raw);
   if (r.type === 'tracking' && r.url) setDetect(`${r.carrier} tracking number`, 'ok');
   else if (r.type === 'tracking') setDetect(`Looks like ${r.carrier}, but it has no tracking page. Paste the full link instead.`, 'warn');
-  else if (r.type === 'url') setDetect('Tracking link', 'ok');
+  else if (r.type === 'url') {
+    const { stamp } = describeLink(r.url);
+    const known = { UPS: 'UPS', FedEx: 'FedEx', USPS: 'USPS', DHL: 'DHL', OnTrac: 'OnTrac', Amzn: 'Amazon' }[stamp];
+    setDetect(known ? `${known} tracking link` : 'Tracking link', 'ok');
+  }
   else setDetect("Not a recognized tracking number. It will be saved as typed.", 'warn');
 }
 
@@ -264,6 +274,20 @@ $('forget').addEventListener('click', () => {
   localStorage.removeItem(LS_KEY);
   history.replaceState(null, '', location.pathname);
   location.reload();
+});
+
+// ---------- bookmarklet ----------
+function bookmarkletCode() {
+  const base = `${location.origin}${location.pathname}#h=${hash}&add=`;
+  return `javascript:void(window.open('${base}'+encodeURIComponent(location.href)))`;
+}
+$('bookmarklet').addEventListener('click', (e) => {
+  e.preventDefault();
+  toast('Drag this button to your Favorites bar.');
+});
+$('copy-bm').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(bookmarkletCode()); toast('Bookmarklet copied'); }
+  catch { toast('Copy failed. Try again.'); }
 });
 
 // ---------- Turnstile + create list ----------
@@ -305,10 +329,12 @@ function showApp() {
   $('gate').hidden = true;
   $('app').hidden = false;
   $('key-url').textContent = listUrl();
+  $('bookmarklet').href = bookmarkletCode();
   renderList();
 }
 
 async function boot() {
+  const incoming = addFromUrl();
   hash = hashFromUrl() || localStorage.getItem(LS_KEY);
   if (!hash) return showGate();
 
@@ -329,6 +355,13 @@ async function boot() {
     packages = [];
   }
   showApp();
+
+  if (incoming) {
+    openPanel(true);
+    $('pkg-link').value = incoming;
+    previewInput();
+    $('pkg-name').focus();
+  }
 }
 
 boot();
