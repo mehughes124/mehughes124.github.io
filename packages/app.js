@@ -205,7 +205,7 @@ function removePackage(index) {
 // ---------- add panel ----------
 function openPanel(open) {
   $('add-panel').hidden = !open;
-  $('add-btn').disabled = open;
+  $('add-btn').style.visibility = open ? 'hidden' : '';
   $('add-btn').setAttribute('aria-expanded', String(open));
   if (open) $('pkg-name').focus();
   else {
