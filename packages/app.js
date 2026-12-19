@@ -1,12 +1,10 @@
-// app.js — Package Tracker web app client.
-// Talks to the Worker API. The space hash is the credential; we keep it in
-// localStorage (so she doesn't re-paste) and reflect it in the URL fragment
-// (so the link is shareable / bookmarkable). Detection reuses PackageResolver.
+// app.js — Package Tracker client (GitHub Pages front end, Cloudflare Worker API).
+// The list key (hash) is the credential. It lives in the URL fragment (#h=...),
+// which is never sent to servers, and in localStorage for return visits.
 
-// IMPORTANT: set this to your deployed Turnstile SITE key (public, safe to ship).
 const TURNSTILE_SITE_KEY = '0x4AAAAAAG2lSj5c7g_UcN3S';
 
-// Your deployed Worker URL (no trailing slash). From `wrangler deploy` output.
+// Your deployed Worker URL (no trailing slash).
 const API = 'https://packagetrack.mehughes124.workers.dev';
 
 const LS_KEY = 'packagetrack:hash';
@@ -14,22 +12,25 @@ const LS_KEY = 'packagetrack:hash';
 let hash = null;
 let packages = [];
 
-// ---------- hash resolution ----------
-function getHashFromUrl() {
-  // We use the fragment (#h=...) so the hash is never sent to the server in
-  // request logs and never leaks via Referer.
+const $ = (id) => document.getElementById(id);
+
+// ---------- list key in URL ----------
+function hashFromUrl() {
   const m = location.hash.match(/[#&]h=([A-Za-z0-9]+)/);
   return m ? m[1] : null;
 }
 function setUrlHash(h) {
   history.replaceState(null, '', `${location.pathname}#h=${h}`);
 }
+function listUrl() {
+  return `${location.origin}${location.pathname}#h=${hash}`;
+}
 
 // ---------- API ----------
 async function apiGet(h) {
   const r = await fetch(`${API}/api/d/${h}`);
   if (r.status === 404) return null;
-  if (!r.ok) throw new Error(`read failed (${r.status})`);
+  if (!r.ok) throw new Error(`couldn't load the list (${r.status})`);
   return r.json();
 }
 async function apiPut(h, doc) {
@@ -40,9 +41,8 @@ async function apiPut(h, doc) {
   });
   if (!r.ok) {
     const e = await r.json().catch(() => ({}));
-    throw new Error(e.error || `write failed (${r.status})`);
+    throw new Error(e.error || `save failed (${r.status})`);
   }
-  return r.json();
 }
 async function apiClaim(token) {
   const r = await fetch(`${API}/api/claim`, {
@@ -52,206 +52,283 @@ async function apiClaim(token) {
   });
   if (!r.ok) {
     const e = await r.json().catch(() => ({}));
-    throw new Error(e.error || `claim failed (${r.status})`);
+    throw new Error(e.error || `couldn't create the list (${r.status})`);
   }
   return r.json();
 }
 
-// ---------- UI helpers ----------
-const $ = (id) => document.getElementById(id);
+// ---------- toast ----------
+let toastTimer;
 function toast(msg) {
-  const t = $('toast'); t.textContent = msg; t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 2200);
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
 }
-function showGate() { $('gate').style.display = ''; $('app').style.display = 'none'; }
-function showApp() { $('gate').style.display = 'none'; $('app').style.display = ''; }
+
+// ---------- reading a saved link back ----------
+const CARRIERS = [
+  [/(^|\.)ups\.com$/, 'UPS'],
+  [/(^|\.)fedex\.com$/, 'FedEx'],
+  [/(^|\.)usps\.com$/, 'USPS'],
+  [/(^|\.)dhl\.(com|de)$/, 'DHL'],
+  [/(^|\.)amazon\.[a-z.]+$/, 'Amzn'],
+  [/(^|\.)ontrac\.com$/, 'OnTrac'],
+  [/(^|\.)canadapost(-postescanada)?\.ca$/, 'CPost'],
+  [/(^|\.)royalmail\.com$/, 'RM'],
+];
+
+function describeLink(link) {
+  let u;
+  try { u = new URL(link); } catch { return { stamp: 'Link', detail: link }; }
+  const host = u.hostname.replace(/^www\./, '');
+  const hit = CARRIERS.find(([re]) => re.test(host));
+  const stamp = hit ? hit[1] : host.split('.')[0].slice(0, 5);
+
+  // Find the tracking number: a query value or path segment that looks like one.
+  const candidates = [...u.searchParams.values(), ...u.pathname.split('/')];
+  const number = candidates
+    .map((s) => decodeURIComponent(s).replace(/\s+/g, ''))
+    .find((s) => /^[A-Z0-9]{8,40}$/i.test(s) && /\d{4,}/.test(s));
+
+  return { stamp, detail: number ? number.toUpperCase() : host };
+}
 
 // ---------- rendering ----------
+const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
+function renderStatus() {
+  const n = packages.length;
+  const count = n < WORDS.length ? WORDS[n] : String(n);
+  $('status').textContent =
+    n === 0 ? 'Nothing on the way.'
+    : `${count} package${n === 1 ? '' : 's'} on the way.`;
+}
+
+const TRASH_SVG =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  '<path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M10 11v6M14 11v6"/></svg>';
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
 function renderList() {
-  const list = $('package-list');
+  renderStatus();
+  const list = $('ledger');
   list.innerHTML = '';
+
   if (!packages.length) {
-    const e = document.createElement('div');
-    e.className = 'empty';
-    e.textContent = 'No packages yet. Add one below.';
-    list.appendChild(e);
+    const li = el('li', 'empty');
+    li.append(
+      el('p', 'lead', 'Your list is empty.'),
+      el('p', 'sub', 'Add a package with its tracking number or tracking link.')
+    );
+    list.appendChild(li);
     return;
   }
+
   packages.forEach((pkg, index) => {
-    const card = document.createElement('div');
-    card.className = 'card';
+    const { stamp, detail } = describeLink(pkg.link);
+    const li = el('li', 'entry');
 
-    const name = document.createElement('span');
-    name.className = 'name';
-    name.textContent = pkg.name;
+    const s = el('span', stamp.length > 3 ? 'stamp long' : 'stamp', stamp);
+    s.setAttribute('aria-hidden', 'true');
 
-    const spacer = document.createElement('span');
-    spacer.className = 'spacer';
+    const main = el('div', 'entry-main');
+    main.append(el('p', 'entry-name', pkg.name), el('p', 'entry-meta', detail));
+    main.lastChild.title = pkg.link;
 
-    const link = document.createElement('a');
-    link.className = 'track';
-    link.textContent = 'Track';
-    link.href = pkg.link;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
+    const actions = el('div', 'entry-actions');
+    const track = el('a', 'track', 'Track');
+    track.href = pkg.link;
+    track.target = '_blank';
+    track.rel = 'noopener noreferrer';
+    track.setAttribute('aria-label', `Track ${pkg.name}`);
 
-    const trash = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    trash.setAttribute('viewBox', '0 0 24 24');
-    trash.setAttribute('class', 'trash');
-    trash.innerHTML = '<polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>';
+    const remove = el('button', 'remove');
+    remove.type = 'button';
+    remove.innerHTML = TRASH_SVG;
+    remove.setAttribute('aria-label', `Remove ${pkg.name}`);
+    remove.addEventListener('click', () => confirmRemove(li, index));
 
-    card.append(name, spacer, link, trash);
-    list.appendChild(card);
-
-    trash.addEventListener('click', () => confirmDelete(card, index));
+    actions.append(track, remove);
+    li.append(s, main, actions);
+    list.appendChild(li);
   });
 }
 
-function confirmDelete(card, index) {
-  card.innerHTML = '';
-  const msg = document.createElement('span');
-  msg.className = 'confirm';
-  msg.textContent = 'Confirm delete?';
-  const yes = document.createElement('span'); yes.className = 'yes'; yes.textContent = '\u2713';
-  const no = document.createElement('span'); no.className = 'no'; no.textContent = '\u2715';
-  msg.append(yes, no);
-  card.appendChild(msg);
-  yes.addEventListener('click', () => removePackage(index));
-  no.addEventListener('click', renderList);
+function confirmRemove(li, index) {
+  const name = packages[index].name;
+  li.className = 'entry confirming';
+  li.innerHTML = '';
+
+  const text = el('p', 'confirm-text');
+  text.append('Remove ', el('strong', null, name), ' from the list?');
+
+  const actions = el('div', 'entry-actions');
+  const keep = el('button', 'btn btn-quiet btn-sm', 'Keep');
+  const go = el('button', 'btn btn-danger btn-sm', 'Remove');
+  keep.type = go.type = 'button';
+  keep.addEventListener('click', renderList);
+  go.addEventListener('click', () => removePackage(index));
+  actions.append(keep, go);
+
+  li.append(text, actions);
+  go.focus();
 }
 
-// ---------- mutations (persist to worker) ----------
-async function persist() {
+// ---------- changes (optimistic, rolled back on failure) ----------
+async function commit(next, successMsg) {
+  const prev = packages;
+  packages = next;
+  renderList();
   try {
     await apiPut(hash, { packages });
+    if (successMsg) toast(successMsg);
+    return true;
   } catch (err) {
-    toast('Save failed: ' + err.message);
-    throw err;
+    packages = prev;
+    renderList();
+    toast(`Not saved: ${err.message}. Try again.`);
+    return false;
   }
 }
-async function removePackage(index) {
-  const prev = packages.slice();
-  packages.splice(index, 1);
-  renderList();
-  try { await persist(); } catch { packages = prev; renderList(); }
-}
-async function addPackage(name, link) {
-  const prev = packages.slice();
-  packages.push({ name, link });
-  renderList();
-  try { await persist(); } catch { packages = prev; renderList(); }
+function removePackage(index) {
+  const name = packages[index].name;
+  return commit(packages.filter((_, i) => i !== index), `Removed ${name}`);
 }
 
-// ---------- input resolution (reuses detect.js) ----------
+// ---------- add panel ----------
+function openPanel(open) {
+  $('add-panel').hidden = !open;
+  $('add-btn').disabled = open;
+  $('add-btn').setAttribute('aria-expanded', String(open));
+  if (open) $('pkg-name').focus();
+  else {
+    $('pkg-name').value = '';
+    $('pkg-link').value = '';
+    setDetect('', '');
+    $('add-btn').focus();
+  }
+}
+
+function setDetect(text, kind) {
+  const d = $('detect');
+  d.textContent = text;
+  d.className = 'detect' + (kind ? ' ' + kind : '');
+}
+
 function previewInput() {
   const raw = $('pkg-link').value.trim();
-  const hint = $('hint');
-  if (!raw) { hint.textContent = ''; return; }
+  if (!raw) return setDetect('', '');
   const r = window.PackageResolver.resolveInput(raw);
-  if (r.type === 'tracking') {
-    if (r.url) { hint.textContent = `Detected ${r.carrier} tracking number \u2713`; hint.style.color = 'var(--green)'; }
-    else { hint.textContent = `Looks like a ${r.carrier} number, but no tracking page is known \u2014 paste a full URL for a working link.`; hint.style.color = 'var(--red)'; }
-  } else if (r.type === 'url') {
-    hint.textContent = 'Looks like a link \u2713'; hint.style.color = 'var(--green)';
-  } else {
-    hint.textContent = 'Not a recognized tracking number \u2014 will be saved as a plain link.'; hint.style.color = 'var(--red)';
-  }
+  if (r.type === 'tracking' && r.url) setDetect(`${r.carrier} tracking number`, 'ok');
+  else if (r.type === 'tracking') setDetect(`Looks like ${r.carrier}, but it has no tracking page. Paste the full link instead.`, 'warn');
+  else if (r.type === 'url') setDetect('Tracking link', 'ok');
+  else setDetect("Not a recognized tracking number. It will be saved as typed.", 'warn');
+}
+
+async function savePackage(e) {
+  e.preventDefault();
+  const name = $('pkg-name').value.trim();
+  const raw = $('pkg-link').value.trim();
+  if (!name) { $('pkg-name').focus(); return toast('Add a name for the package.'); }
+  if (!raw) { $('pkg-link').focus(); return toast('Add a tracking number or link.'); }
+
+  const r = window.PackageResolver.resolveInput(raw);
+  const link = r.type === 'tracking' ? (r.url || raw) : r.type === 'url' ? r.url : raw;
+
+  $('save-btn').disabled = true;
+  const ok = await commit([...packages, { name, link }], `Saved ${name}`);
+  $('save-btn').disabled = false;
+  if (ok) openPanel(false);
 }
 
 // ---------- wiring ----------
-$('add-btn').addEventListener('click', () => $('form').classList.toggle('hidden'));
+$('add-btn').addEventListener('click', () => openPanel(true));
+$('cancel-btn').addEventListener('click', () => openPanel(false));
+$('add-panel').addEventListener('submit', savePackage);
+$('add-panel').addEventListener('keydown', (e) => { if (e.key === 'Escape') openPanel(false); });
 $('pkg-link').addEventListener('input', previewInput);
 
-$('save-btn').addEventListener('click', async () => {
-  const name = $('pkg-name').value.trim();
-  const raw = $('pkg-link').value.trim();
-  if (!name || !raw) { toast('Please fill in both fields.'); return; }
-
-  const r = window.PackageResolver.resolveInput(raw);
-  let link;
-  if (r.type === 'tracking') link = r.url || raw;
-  else if (r.type === 'url') link = r.url;
-  else link = raw;
-
-  await addPackage(name, link);
-  $('pkg-name').value = '';
-  $('pkg-link').value = '';
-  $('hint').textContent = '';
-  $('form').classList.add('hidden');
+$('copy-btn').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(listUrl()); toast('Link copied'); }
+  catch { toast('Copy failed. Select the link and copy it by hand.'); }
 });
 
-$('forget').addEventListener('click', (e) => {
-  e.preventDefault();
+$('forget').addEventListener('click', () => {
   localStorage.removeItem(LS_KEY);
-  location.hash = '';
+  history.replaceState(null, '', location.pathname);
   location.reload();
 });
 
-// ---------- Turnstile + claim ----------
+// ---------- Turnstile + create list ----------
 let tsToken = null;
-function onTurnstileReady() {
-  if (!window.turnstile) { setTimeout(onTurnstileReady, 200); return; }
+function renderTurnstile() {
+  if (!window.turnstile) { setTimeout(renderTurnstile, 200); return; }
   window.turnstile.render('#ts-widget', {
     sitekey: TURNSTILE_SITE_KEY,
+    theme: 'light',
     callback: (token) => { tsToken = token; $('claim-btn').disabled = false; },
     'expired-callback': () => { tsToken = null; $('claim-btn').disabled = true; },
   });
 }
+
 $('claim-btn').addEventListener('click', async () => {
   if (!tsToken) return;
   $('claim-btn').disabled = true;
   try {
-    const { hash: newHash } = await apiClaim(tsToken);
-    hash = newHash;
+    const { hash: h } = await apiClaim(tsToken);
+    hash = h;
     localStorage.setItem(LS_KEY, hash);
     setUrlHash(hash);
     packages = [];
-    await boot(); // re-enter loaded state
+    showApp();
   } catch (err) {
-    toast('Claim failed: ' + err.message);
-    $('claim-btn').disabled = false;
+    toast(`List not created: ${err.message}. Try again.`);
     if (window.turnstile) window.turnstile.reset('#ts-widget');
   }
 });
 
 // ---------- boot ----------
+function showGate() {
+  $('gate').hidden = false;
+  $('app').hidden = true;
+  document.title = 'Packages';
+  renderTurnstile();
+}
+function showApp() {
+  $('gate').hidden = true;
+  $('app').hidden = false;
+  $('key-url').textContent = listUrl();
+  renderList();
+}
+
 async function boot() {
-  hash = getHashFromUrl() || localStorage.getItem(LS_KEY);
+  hash = hashFromUrl() || localStorage.getItem(LS_KEY);
+  if (!hash) return showGate();
 
-  if (!hash) {
-    showGate();
-    onTurnstileReady();
-    return;
-  }
-
-  // We have a hash — make sure it's persisted both places and load data.
   localStorage.setItem(LS_KEY, hash);
   setUrlHash(hash);
 
   try {
     const doc = await apiGet(hash);
     if (doc === null) {
-      // Hash doesn't exist (typo, deleted). Drop it and show the gate.
-      toast('That space was not found.');
       localStorage.removeItem(LS_KEY);
-      location.hash = '';
-      showGate();
-      onTurnstileReady();
-      return;
+      history.replaceState(null, '', location.pathname);
+      toast("That list doesn't exist. Create a new one.");
+      return showGate();
     }
     packages = Array.isArray(doc.packages) ? doc.packages : [];
   } catch (err) {
-    toast('Could not load: ' + err.message);
+    toast(`${err.message[0].toUpperCase()}${err.message.slice(1)}. Reload to try again.`);
     packages = [];
   }
-
-  const linkEl = $('space-link');
-  const url = `${location.origin}${location.pathname}#h=${hash}`;
-  linkEl.textContent = url;
-  linkEl.href = url;
-
   showApp();
-  renderList();
 }
 
 boot();
